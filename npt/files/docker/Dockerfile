@@ -1,11 +1,11 @@
-FROM python:3.13-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 COPY pyproject.toml uv.lock* ./
-RUN uv sync --frozen --no-cache
+RUN uv sync --no-cache --no-dev
 
 ENV PYTHONUNBUFFERED=1
 ENV PATH="/app/.venv/bin:$PATH"
