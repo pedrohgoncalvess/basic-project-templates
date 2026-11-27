@@ -47,7 +47,46 @@ npt --name my-project --path /path/to/projects
 
 # Specify a custom set of files
 npt --name my-project --custom custom.example.yaml
+
+# Add reusable code modules (bare names use the Python variant)
+npt --name my-project --path /path/to/projects --modules agents
+
+# Select a specific implementation language
+npt --name my-project --path /path/to/projects --modules openrouter:scala
+
+# Inspect the module catalog
+npt --list-modules
 ```
+
+## Reusable modules
+
+Modules are declared in `npt/modules/main.yaml`. A module can contain shared
+artifacts, language variants and dependencies. The `agents` module depends on
+`openrouter`, so selecting `agents:python` or `agents:scala` also installs the
+matching OpenRouter implementation and migrations.
+
+- `openrouter`: PostgreSQL model, price-history and interaction tables plus a
+  long-running model metadata/price synchronizer.
+- `agents`: file-backed agent definitions, an example structured-output agent,
+  an agent upsert command and the agent database extension.
+
+Custom project YAML accepts the same selectors:
+
+```yaml
+projects:
+  - name: example
+    path: C:\projects
+    modules:
+      - agents:python
+    files:
+      add:
+        - database
+```
+
+Python module scripts require `psycopg[binary]` (and `PyYAML` for agents).
+Scala sources contain Scala CLI dependency directives and can be run directly
+with Scala CLI. Both implementations use `DATABASE_URL`; the OpenRouter worker
+also accepts `OPENROUTER_API_KEY` and `OPENROUTER_SYNC_INTERVAL_SECONDS`.
 
 ### Available Templates
 

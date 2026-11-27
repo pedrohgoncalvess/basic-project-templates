@@ -1,0 +1,11 @@
+version: 1
+agents:
+  example-greeter:
+    name: Example Greeter
+    description: A deliberately simple agent that returns a friendly greeting.
+    default_model: openai/gpt-4o-mini
+    prompt: example/prompt.md
+    structured_output_schema: example/output.schema.json
+    metadata:
+      tags:
+        - example

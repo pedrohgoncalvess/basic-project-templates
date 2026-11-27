@@ -3,6 +3,12 @@ projects:
   - name: example
     path: C:\projects
 
+    # Optional reusable modules. Use module or module:variant.
+    # agents includes openrouter automatically.
+    modules:
+      - agents:python
+      # - agents:scala
+
     files:
       # Add your custom file set
       add:
@@ -11,4 +17,4 @@ projects:
 
       remove:
         # Remove files
-        - database/migrations
+        - database/migrations/20241210_01_LQSl5.sql

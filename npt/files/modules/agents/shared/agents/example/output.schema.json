@@ -1,0 +1,19 @@
+{
+  "type": "json_schema",
+  "json_schema": {
+    "name": "greeting",
+    "strict": true,
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "A short greeting for the user."
+        }
+      },
+      "required": ["message"],
+      "additionalProperties": false
+    }
+  }
+}

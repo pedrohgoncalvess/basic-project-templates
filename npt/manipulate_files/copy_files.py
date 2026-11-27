@@ -37,7 +37,7 @@ def copy_project_files(project_final_path: str, npt_files_path: str, add_files: 
 
             if os.path.isdir(src):
                 dest = f"{project_final_path}/{new_name}"
-                shutil.copytree(src, dest)
+                shutil.copytree(src, dest, dirs_exist_ok=True)
                 if project_name:
                     _substitute_in_dir(dest, project_name)
             else:
@@ -51,7 +51,7 @@ def copy_project_files(project_final_path: str, npt_files_path: str, add_files: 
         src = f"{npt_files_path}/{file}"
         if os.path.isdir(src):
             dest = f"{project_final_path}/{file}"
-            shutil.copytree(src, dest)
+            shutil.copytree(src, dest, dirs_exist_ok=True)
             if project_name:
                 _substitute_in_dir(dest, project_name)
         else:
@@ -62,11 +62,15 @@ def copy_project_files(project_final_path: str, npt_files_path: str, add_files: 
                 _substitute_in_file(dest, project_name)
 
     if rem_files:
-        renamed_files = [file[0] for file in add_files if isinstance(file, tuple)]
-        rem_files.extend(renamed_files)
+        renamed_files = [
+            source
+            for source, destination in (file for file in add_files if isinstance(file, tuple))
+            if os.path.normcase(source) != os.path.normcase(destination)
+            and os.path.exists(os.path.join(project_final_path, source))
+        ]
 
         print("Excluding unnecessary folders and files.")
-        for ex_file in rem_files:
+        for ex_file in dict.fromkeys([*rem_files, *renamed_files]):
             if os.path.isdir(f"{project_final_path}/{ex_file}"):
                 attempt = 0
                 try:
@@ -79,4 +83,4 @@ def copy_project_files(project_final_path: str, npt_files_path: str, add_files: 
                         time.sleep(2)
 
             else:
-                os.remove(f"{project_final_path}\\{ex_file}")
+                os.remove(os.path.join(project_final_path, ex_file))

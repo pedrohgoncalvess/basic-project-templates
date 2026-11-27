@@ -9,9 +9,24 @@ import pyperclip
 
 sys.path.append('..')
 
-from npt.templates.read import get_template_items, parse_template_items, get_possible_templates, get_templates_info
+from npt.agent_instructions import write_agent_instructions
+from npt.templates.read import (
+    get_possible_templates,
+    get_template_agent_instructions,
+    get_template_items,
+    get_templates_info,
+    parse_template_items,
+)
+from npt.modules import get_modules_info, resolve_module_selection
 from npt.manipulate_files import copy_files, copy_project_files
 from npt.custom import * # Necessary for import custom functions
+from npt.utils import project_root
+
+
+def _as_list(value):
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
 
 
 def main() -> None:
@@ -25,6 +40,15 @@ def main() -> None:
                         help="Custom files to use.")
     parser.add_argument("--list-templates", action="store_true",
                         help="List available templates and their descriptions.")
+    parser.add_argument(
+        "--modules",
+        nargs="+",
+        default=[],
+        metavar="MODULE[:VARIANT]",
+        help="Add reusable modules (for example: agents:python or openrouter:scala).",
+    )
+    parser.add_argument("--list-modules", action="store_true",
+                        help="List available modules and their descriptions.")
 
     if len(sys.argv) == 1:
         parser.print_help()
@@ -37,6 +61,13 @@ def main() -> None:
         for name, description in get_templates_info().items():
             print(f"  {name:<15} {description}")
         print()
+        sys.exit(0)
+
+    if args.list_modules:
+        print("Available modules:\n")
+        for name, description in get_modules_info().items():
+            print(f"  {name:<15} {description}")
+        print("\nUse module:python or module:scala to select a variant.")
         sys.exit(0)
 
     custom_yaml_file = os.path.abspath(args.custom) if args.custom else None
@@ -59,7 +90,7 @@ def main() -> None:
             raise ValueError("Project path is required. Use the --path argument.")
 
     project_final_path = f"{project_path}/{project_name}"
-    npt_files_path = os.path.abspath(f"npt/files")
+    npt_files_path = os.path.join(project_root, "files")
 
     if os.path.exists(project_final_path):
         raise FileExistsError(f"Path {project_final_path} already exists.")
@@ -76,16 +107,23 @@ def main() -> None:
         for project in projects:
             project_path = args.path if args.path else project["path"]
             project_name = args.name if args.name else project["name"]
-            project_final_path = f"{project_path}\\{project_name}"
+            project_final_path = os.path.join(project_path, project_name)
+
+            if os.path.exists(project_final_path):
+                raise FileExistsError(f"Path {project_final_path} already exists.")
 
             project_files = project["files"]
-            add_files: list[str] = project_files["add"]
+            add_files: list[str] = list(project_files["add"])
             rem_files: list[str] = project_files.get("remove", [])
+            module_selectors = _as_list(project.get("modules")) + args.modules
+            module_items, module_instructions = resolve_module_selection(module_selectors)
+            add_files.extend(module_items)
 
             print(f"Generating {project_name} project...")
             _, tt_add_files, _ = parse_template_items(add_files)
             try:
                 copy_project_files(project_final_path, npt_files_path, tt_add_files, rem_files, project_name=project_name)
+                write_agent_instructions(project_final_path, module_instructions)
 
                 print(f"Project {project_name.upper()} created.\nProject path: {project_final_path}.\nUsing custom configuration.")
                 print(f"Project config was copied to the copy board.")
@@ -97,13 +135,17 @@ def main() -> None:
                 shutil.rmtree(project_final_path)
 
     else:
-        files = get_template_items(args.template.lower())
+        template = args.template.lower()
+        files = get_template_items(template)
 
         if not files:
             existing_templates = get_possible_templates()
             raise ValueError(f"Template {args.template} not exists.\nExisting templates are: {', '.join(existing_templates)}")
 
         type_, args1, args2 = parse_template_items(files)
+        module_items, module_instructions = resolve_module_selection(args.modules)
+        _, module_files, _ = parse_template_items(module_items)
+        instructions = get_template_agent_instructions(template) + module_instructions
 
         print(f"Generating {project_name} project...")
 
@@ -129,11 +171,21 @@ def main() -> None:
                         required_params += 1
 
                 func(*tt_func_args)
+                if module_files:
+                    copy_project_files(
+                        project_final_path,
+                        npt_files_path,
+                        module_files,
+                        [],
+                        project_name=project_name,
+                    )
 
             if type_ == "normal":
-                in_files = args1
+                in_files = args1 + module_files
                 ex_files = args2
                 copy_project_files(project_final_path, npt_files_path, in_files, ex_files, project_name=project_name)
+
+            write_agent_instructions(project_final_path, instructions)
 
             print(f"Project {project_name.upper()} created.\nProject path: {project_final_path}.\nUsing custom configuration.")
             print(f"Project config was copied to the copy board.")

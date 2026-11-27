@@ -1,0 +1,42 @@
+modules:
+  openrouter:
+    description: "OpenRouter model catalog, prices, interactions and periodic metadata synchronizer."
+    depends_on: []
+    default_variant: python
+    agent_instructions: [postgresql.md, openrouter.md]
+    runtime_dependencies:
+      python:
+        - "psycopg[binary]>=3.2"
+      scala:
+        - "com.lihaoyi::ujson:4.0.2"
+        - "org.postgresql:postgresql:42.7.5"
+    shared:
+      - modules/openrouter/shared/database/migrations/openrouter >> database/migrations/openrouter
+    variants:
+      python:
+        - modules/openrouter/python/openrouter_module >> openrouter_module
+      scala:
+        - modules/openrouter/scala/src/main/scala/modules/openrouter >> src/main/scala/modules/openrouter
+
+  agents:
+    description: "File-backed platform agents, database persistence and example agent."
+    depends_on:
+      - openrouter
+    default_variant: python
+    agent_instructions: [platform-agents.md]
+    runtime_dependencies:
+      python:
+        - "psycopg[binary]>=3.2"
+        - "PyYAML>=6.0"
+      scala:
+        - "com.lihaoyi::ujson:4.0.2"
+        - "org.postgresql:postgresql:42.7.5"
+        - "org.yaml:snakeyaml:2.3"
+    shared:
+      - modules/agents/shared/agents >> agents
+      - modules/agents/shared/database/migrations/agents >> database/migrations/agents
+    variants:
+      python:
+        - modules/agents/python/agents_module >> agents_module
+      scala:
+        - modules/agents/scala/src/main/scala/modules/agents >> src/main/scala/modules/agents

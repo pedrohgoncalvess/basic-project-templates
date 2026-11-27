@@ -1,4 +1,5 @@
 from typing import Tuple
+import os
 import re
 
 import yaml
@@ -7,7 +8,7 @@ from npt.utils import project_root
 
 
 def _load_templates() -> dict:
-    with open(f"{project_root}\\templates\\main.yaml", 'r') as file:
+    with open(os.path.join(project_root, "templates", "main.yaml"), "r", encoding="utf-8") as file:
         return yaml.safe_load(file)['templates']
 
 
@@ -15,6 +16,10 @@ def get_template_items(template_name: str) -> list[str]:
     templates = _load_templates()
     template = templates.get(template_name, {})
     return template.get("files", [])
+
+
+def get_template_agent_instructions(template_name: str) -> list[str]:
+    return _load_templates().get(template_name, {}).get("agent_instructions", [])
 
 
 def get_possible_templates() -> list[str]:
